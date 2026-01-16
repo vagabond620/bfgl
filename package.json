@@ -1,29 +1,26 @@
 {
-  "name": "bfgl",
-  "version": "0.1.0",
-  "private": true,
+  "name": "2025-ai-class-fee",
+  "version": "1.0.0",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "start": "next start",
-    "lint": "eslint"
+    "start": "next start"
   },
   "dependencies": {
-    "@supabase/supabase-js": "^2.90.1",
-    "bcryptjs": "^3.0.3",
-    "exceljs": "^4.4.0",
+    "@supabase/supabase-js": "^2.38.4",
+    "bcryptjs": "^2.4.3",
+    "dayjs": "^1.11.19",
+    "file-saver": "^2.0.5",
+    "html2canvas": "^1.4.1",
+    "jspdf": "^4.0.0",
     "next": "16.1.2",
-    "react": "19.2.3",
-    "react-dom": "19.2.3",
-    "react-hook-form": "^7.71.1",
-    "recharts": "^3.6.0"
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "recharts": "^3.6.0",
+    "xlsx": "^0.18.5"
   },
   "devDependencies": {
-    "@types/node": "^20",
-    "@types/react": "^19",
-    "@types/react-dom": "^19",
-    "eslint": "^9",
-    "eslint-config-next": "16.1.2",
-    "typescript": "^5"
+    "@types/react": "19.2.8",
+    "typescript": "5.9.3"
   }
 }

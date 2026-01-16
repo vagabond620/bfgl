@@ -13,28 +13,36 @@ export default function StudentManagement() {
   const [editingId, setEditingId] = useState(null);
   const [loading, setLoading] = useState(false);
 
-  // 初始化加载学生列表
   useEffect(() => {
     fetchStudents();
   }, []);
 
-  // 获取所有用户（含管理员）
   const fetchStudents = async () => {
-    const { data } = await supabase
-      .from('users')
-      .select('id, username, name, role')
-      .order('name');
-    setStudents(data || []);
+    try {
+      const { data } = await supabase
+        .from('users')
+        .select('id, username, name, role')
+        .order('name');
+      setStudents(data || []);
+    } catch (error) {
+      console.error('获取学生列表失败:', error);
+      alert('获取学生列表失败，请重试');
+    }
   };
 
-  // 表单输入变更
   const handleChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
   };
 
-  // 提交添加/编辑学生
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (!formData.username || !formData.name) {
+      return alert('请填写用户名和学生姓名');
+    }
+    if (!editingId && !formData.password) {
+      return alert('添加新学生时密码不能为空');
+    }
+    
     setLoading(true);
 
     try {
@@ -44,19 +52,18 @@ export default function StudentManagement() {
         role: formData.role
       };
 
-      // 添加时必须填密码，编辑时密码为空则不修改
-      if (!editingId && !formData.password) throw new Error('添加学生时密码不能为空');
+      // 只有添加或修改密码时才处理密码
       if (formData.password) {
         submitData.password = await bcrypt.hash(formData.password, 10);
       }
 
       if (editingId) {
-        // 编辑学生
+        // 更新学生信息
         await supabase
           .from('users')
           .update(submitData)
           .eq('id', editingId);
-        alert('学生信息更新成功！');
+        alert('2025级人工智能班学生信息更新成功！');
       } else {
         // 检查用户名是否重复
         const { count } = await supabase
@@ -67,11 +74,11 @@ export default function StudentManagement() {
         if (count > 0) throw new Error('用户名已存在，请更换');
         
         // 添加新学生
-        await supabase.from('users').insert(submitData);
-        alert('学生添加成功！');
+        await supabase.from('users').insert([submitData]);
+        alert('2025级人工智能班学生添加成功！');
       }
 
-      // 重置表单 + 刷新列表
+      // 重置表单+刷新列表
       resetForm();
       fetchStudents();
     } catch (err) {
@@ -81,7 +88,6 @@ export default function StudentManagement() {
     }
   };
 
-  // 重置表单
   const resetForm = () => {
     setFormData({
       username: '',
@@ -92,20 +98,18 @@ export default function StudentManagement() {
     setEditingId(null);
   };
 
-  // 编辑学生
   const handleEdit = (student) => {
     setFormData({
       username: student.username,
-      password: '', // 编辑时密码为空，避免展示加密密码
+      password: '',
       name: student.name,
       role: student.role
     });
     setEditingId(student.id);
   };
 
-  // 删除学生
   const handleDelete = async (id, username) => {
-    if (!window.confirm(`确定删除学生「${username}」吗？删除后无法恢复！`)) return;
+    if (!window.confirm(`确定删除2025级人工智能班学生「${username}」吗？删除后无法恢复！`)) return;
     
     try {
       await supabase.from('users').delete().eq('id', id);
@@ -118,71 +122,73 @@ export default function StudentManagement() {
 
   return (
     <div className="space-y-8">
-      {/* 表单区域 */}
+      {/* 添加/编辑学生表单 */}
       <div>
-        <h3 className="text-lg sm:text-xl font-semibold text-neutral-800 mb-4">
-          {editingId ? '编辑学生信息' : '添加新学生'}
+        <h3 className="text-lg sm:text-xl font-semibold text-neutral-800 mb-4 flex items-center gap-2">
+          <span>👥</span> {editingId ? '编辑学生信息' : '添加2025级人工智能班新学生'}
         </h3>
-        <form onSubmit={handleSubmit} className="grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-8">
-          <div className="space-y-2">
-            <label className="form-label" htmlFor="username">用户名（登录账号）</label>
-            <input
-              type="text"
-              id="username"
-              name="username"
-              value={formData.username}
-              onChange={handleChange}
-              className="form-input"
-              placeholder="请输入登录用户名（字母/数字）"
-              required
-              disabled={editingId || loading} // 用户名不允许修改 + 加载时禁用
-            />
+        <form onSubmit={handleSubmit} className="space-y-0">
+          <div className="form-grid">
+            <div className="form-group">
+              <label className="form-label" htmlFor="username">用户名（登录账号）</label>
+              <input
+                type="text"
+                id="username"
+                name="username"
+                value={formData.username}
+                onChange={handleChange}
+                className="form-input"
+                placeholder="请输入登录用户名（字母/数字）"
+                required
+                disabled={editingId || loading}
+              />
+            </div>
+            <div className="form-group">
+              <label className="form-label" htmlFor="password">
+                {editingId ? '新密码（为空则不修改）' : '登录密码'}
+              </label>
+              <input
+                type="password"
+                id="password"
+                name="password"
+                value={formData.password}
+                onChange={handleChange}
+                className="form-input"
+                placeholder={editingId ? '留空则保持原密码' : '请设置登录密码'}
+                required={!editingId}
+                disabled={loading}
+              />
+            </div>
+            <div className="form-group">
+              <label className="form-label" htmlFor="name">学生姓名</label>
+              <input
+                type="text"
+                id="name"
+                name="name"
+                value={formData.name}
+                onChange={handleChange}
+                className="form-input"
+                placeholder="请输入学生真实姓名"
+                required
+                disabled={loading}
+              />
+            </div>
+            <div className="form-group">
+              <label className="form-label" htmlFor="role">用户角色</label>
+              <select
+                id="role"
+                name="role"
+                value={formData.role}
+                onChange={handleChange}
+                className="form-select"
+                disabled={loading}
+              >
+                <option value="student">学生</option>
+                <option value="admin">管理员</option>
+              </select>
+            </div>
           </div>
-          <div className="space-y-2">
-            <label className="form-label" htmlFor="password">
-              {editingId ? '新密码（为空则不修改）' : '登录密码'}
-            </label>
-            <input
-              type="password"
-              id="password"
-              name="password"
-              value={formData.password}
-              onChange={handleChange}
-              className="form-input"
-              placeholder={editingId ? '留空则保持原密码' : '请设置登录密码'}
-              required={!editingId}
-              disabled={loading}
-            />
-          </div>
-          <div className="space-y-2">
-            <label className="form-label" htmlFor="name">学生姓名</label>
-            <input
-              type="text"
-              id="name"
-              name="name"
-              value={formData.name}
-              onChange={handleChange}
-              className="form-input"
-              placeholder="请输入学生真实姓名"
-              required
-              disabled={loading}
-            />
-          </div>
-          <div className="space-y-2">
-            <label className="form-label" htmlFor="role">用户角色</label>
-            <select
-              id="role"
-              name="role"
-              value={formData.role}
-              onChange={handleChange}
-              className="form-select"
-              disabled={loading}
-            >
-              <option value="student">学生</option>
-              <option value="admin">管理员</option>
-            </select>
-          </div>
-          <div className="md:col-span-2 pt-2 flex gap-3">
+          <div className="form-actions">
             <button
               type="submit"
               className={`btn btn-primary ${loading ? 'btn-disabled' : ''}`}
@@ -203,45 +209,43 @@ export default function StudentManagement() {
         </form>
       </div>
 
-      {/* 列表区域 */}
+      {/* 学生列表 */}
       <div>
-        <h3 className="text-lg sm:text-xl font-semibold text-neutral-800 mb-4">学生/管理员列表</h3>
-        <div className="overflow-x-auto rounded-lg border border-neutral-200 card-shadow">
-          <table className="min-w-full divide-y divide-neutral-200 bg-white">
-            <thead className="bg-neutral-50">
+        <h3 className="text-lg sm:text-xl font-semibold text-neutral-800 mb-4 flex items-center gap-2">
+          <span>📋</span> 2025级人工智能班 · 学生/管理员列表
+        </h3>
+        <div className="overflow-x-auto">
+          <table className="data-table">
+            <thead>
               <tr>
-                <th className="px-4 sm:px-6 py-3 text-left text-xs font-medium text-neutral-600 uppercase tracking-wider">用户名</th>
-                <th className="px-4 sm:px-6 py-3 text-left text-xs font-medium text-neutral-600 uppercase tracking-wider">姓名</th>
-                <th className="px-4 sm:px-6 py-3 text-left text-xs font-medium text-neutral-600 uppercase tracking-wider">角色</th>
-                <th className="px-4 sm:px-6 py-3 text-left text-xs font-medium text-neutral-600 uppercase tracking-wider">操作</th>
+                <th>用户名</th>
+                <th>姓名</th>
+                <th>角色</th>
+                <th>操作</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-neutral-200">
+            <tbody>
               {students.length === 0 ? (
                 <tr>
-                  <td colSpan={4} className="px-4 sm:px-6 py-8 text-center text-neutral-500">
-                    暂无用户信息，点击上方「添加新学生」创建第一条记录
+                  <td colSpan={4} className="data-table-empty">
+                    2025级人工智能班暂无用户信息，点击上方「添加新学生」创建第一条记录
                   </td>
                 </tr>
               ) : (
                 students.map((student) => (
-                  <tr key={student.id} className="hover:bg-neutral-50 transition-colors">
-                    <td className="px-4 sm:px-6 py-3 whitespace-nowrap text-sm text-neutral-800">
-                      {student.username}
-                    </td>
-                    <td className="px-4 sm:px-6 py-3 whitespace-nowrap text-sm text-neutral-800">
-                      {student.name}
-                    </td>
-                    <td className="px-4 sm:px-6 py-3 whitespace-nowrap text-sm">
+                  <tr key={student.id}>
+                    <td>{student.username}</td>
+                    <td>{student.name}</td>
+                    <td>
                       <span className={`px-2 py-1 rounded-full text-xs ${
                         student.role === 'admin' 
-                          ? 'bg-primary-50 text-primary-500' 
-                          : 'bg-success-50 text-success-500'
+                          ? 'bg-primary-500/10 text-primary-500' 
+                          : 'bg-success-500/10 text-success-500'
                       }`}>
                         {student.role === 'admin' ? '管理员' : '学生'}
                       </span>
                     </td>
-                    <td className="px-4 sm:px-6 py-3 whitespace-nowrap text-sm">
+                    <td>
                       <button
                         onClick={() => handleEdit(student)}
                         className="text-primary-500 hover:text-primary-600 mr-4 transition-colors"
